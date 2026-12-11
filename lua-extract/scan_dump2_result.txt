@@ -1,0 +1,32 @@
+[luajit_version] total hits: 7
+    @0x1bc1e563  '...$LuaVersion: Lua 5.4.3  Copyright (C) 1994-2021 Lua.org, PUC-Rio $$LuaAuthors: R. I'
+    @0x1bc1ff36  '....xpcall......Lua 5.4.too many arguments to resume....too many results to resume....'
+    @0x474628ce  '.$..-...........Lua 5.4. .I{.....$..S...p{v{....xpcall...........$...3Y..Ui|....type..'
+    @0xb64ee563  '...$LuaVersion: Lua 5.4.3  Copyright (C) 1994-2021 Lua.org, PUC-Rio $$LuaAuthors: R. I'
+    @0xb64eff36  '....xpcall......Lua 5.4.too many arguments to resume....too many results to resume....'
+    @0x163ff92e3  '...$LuaVersion: Lua 5.4.0  Copyright (C) 1994-2020 Lua.org, PUC-Rio $$LuaAuthors: R. I'
+    @0x163ffa62e  '_VERSION........Lua 5.4.......P?too many arguments to resume....too many results to re'
+[unlua_marker] total hits: 313
+    @0x1a298e16  'ugins\\SPProject\\UnLua\\Source\\UnLua\\Private\\BaseLib\\LuaLib_File.cpp......UE4File_Delet'
+    @0x1a298e23  'ct\\UnLua\\Source\\UnLua\\Private\\BaseLib\\LuaLib_File.cpp......UE4File_Delete............'
+    @0x1a2993a6  'ugins\\SPProject\\UnLua\\Source\\UnLua\\Public\\UnLuaEx.inl...EKeys......J.......J.........'
+    @0x1a2993b3  'ct\\UnLua\\Source\\UnLua\\Public\\UnLuaEx.inl...EKeys......J.......J.............q.L.... ?'
+    @0x1a2993c0  'ce\\UnLua\\Public\\UnLuaEx.inl...EKeys......J.......J.............q.L.... ?.D......,A...'
+    @0x1a29a086  'ugins\\SPProject\\UnLua\\Source\\UnLua\\Private\\BaseLib\\LuaLib_Array.cpp.....FVector4.....'
+    @0x1a29a093  'ct\\UnLua\\Source\\UnLua\\Private\\BaseLib\\LuaLib_Array.cpp.....FVector4...........J......'
+    @0x1a29ad26  'ugins\\SPProject\\UnLua\\Source\\UnLua\\Private\\UnLuaLatentAction.cpp........`..J.......J.'
+    @0x1a29ad33  'ct\\UnLua\\Source\\UnLua\\Private\\UnLuaLatentAction.cpp........`..J.......J....I........r'
+    @0x1a29ad41  'e\\UnLua\\Private\\UnLuaLatentAction.cpp........`..J.......J....I........r.L....P..D....'
+[chunk_name_at_lua] total hits: 0
+[script_release_path] total hits: 18404
+    @0x406388b  'ceLauncherGoogle/Game/Silver Palace Google/SilverPalace/Content/Script/Module/CommonSu'
+    @0x4065c8b  'ceLauncherGoogle/Game/Silver Palace Google/SilverPalace/Content/Script/Module/CommonSu'
+    @0x4065f8b  'ceLauncherGoogle/Game/Silver Palace Google/SilverPalace/Content/Script/Module/CommonSu'
+    @0x40661cb  'ceLauncherGoogle/Game/Silver Palace Google/SilverPalace/Content/Script/Module/CommonSu'
+    @0x406628b  'ceLauncherGoogle/Game/Silver Palace Google/SilverPalace/Content/Script/Module/CommonSu'
+    @0x4069c4b  'ceLauncherGoogle/Game/Silver Palace Google/SilverPalace/Content/Script/Module/MainModu'
+    @0x406bc8b  'ceLauncherGoogle/Game/Silver Palace Google/SilverPalace/Content/Script/Module/CommonSu'
+    @0x406ec8b  'ceLauncherGoogle/Game/Silver Palace Google/SilverPalace/Content/Script/Module/CommonSu'
+    @0x40ccaba  '............kBox/Game/UI/VX/VX_Demo/VX_CommonUI/Material/MI_UIFX_CheckBox.....k.......'
+    @0x420b98e  '.$......<......./Game/UI/Common/Atlas/Icon/Setting/Setting_Tab/icon_setting_..........'
+[lua_chunk_names] unique: 0 (total matches: 0)

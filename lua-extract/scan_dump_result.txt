@@ -1,0 +1,48 @@
+[lua_bytecode_magic] total hits: 3
+    @0x1bc1f566  '[string "..."]...Lua.................(w@\'for\' step is zero..step....'
+    @0xb64ef566  '[string "..."]...Lua.................(w@\'for\' step is zero..step....'
+    @0x163ff9dfe  ".......A.........Lua.................(w@limit...'for' step is zero.."
+[lua_source_function] total hits: 1926
+    @0x17f30fd  'uagesBuffer for function RtlSetProcessPreferredUILanguages is not a valid'
+    @0x17f324d  'uagesBuffer for function RtlSetThreadPreferredUILanguages is not a valid '
+    @0x17f361b  'mszLanguage for function RtlGetUILanguageInfo is not a valid multi-string'
+    @0x17fa67e  'he owner of the function calling Terminate/Exit thread..................\\'
+    @0x180d4ed  'uagesBuffer for function RtlpSetPreferredUILanguages is not a valid multi'
+    @0x1811d4d  'show the guilty function (the function directly above __report_gsfailure)'
+    @0x1811d5b  'y function (the function directly above __report_gsfailure).......... ***'
+    @0x1a680fd  'uagesBuffer for function RtlSetProcessPreferredUILanguages is not a valid'
+    @0x1a6824d  'uagesBuffer for function RtlSetThreadPreferredUILanguages is not a valid '
+    @0x1a6861b  'mszLanguage for function RtlGetUILanguageInfo is not a valid multi-string'
+[lua_source_local] total hits: 858
+    @0x1811bd7  'emory copy to a local buffer or structure where the size is not proper'
+    @0x1a86bd7  'emory copy to a local buffer or structure where the size is not proper'
+    @0x337cbd7  'emory copy to a local buffer or structure where the size is not proper'
+    @0x19494348  'allocate thread local heap metadata (%zu bytes).......process init: 0x'
+    @0x1a2bcda3  '....            local rawget = _G.rawget.            local rawset = _G'
+    @0x1a2bcdc8  'get.            local rawset = _G.rawset.            local rawequal = '
+    @0x1a2bcded  'set.            local rawequal = _G.rawequal.            local type = '
+    @0x1a2bce16  'ual.            local type = _G.type.            local getmetatable = '
+    @0x1a2bce37  'ype.            local getmetatable = _G.getmetatable.            local'
+    @0x1a2bce68  'ble.            local require = _G.require..            local GetUProp'
+[lua_source_require] total hits: 11
+    @0x1a29b6ae  "/.......br.L....require('UnLua.HotReload').reload().....invalid UObject."
+    @0x1a2bd460  '  super_class = require(super_name).                end..               '
+    @0x1a2bd895  "() _G.require = require('UnLua.HotReload').require end).            ...."
+    @0x1a2bda6e  'return value of require().......table needed but got ...t.a.b.l.e. .n.e.'
+    @0xaa9d1518  '  super_class = require(super_name).                end..               '
+    @0xb4b6b6ae  "/.......br.L....require('UnLua.HotReload').reload().....invalid UObject."
+    @0xb4b8d460  '  super_class = require(super_name).                end..               '
+    @0xb4b8d895  "() _G.require = require('UnLua.HotReload').require end).            ...."
+    @0xb4b8da6e  'return value of require().......table needed but got ...t.a.b.l.e. .n.e.'
+    @0x13aca51db  's.No source for require(.Bad source for require(.$set. to call .Failed t'
+[aes_sbox_head] total hits: 20
+    @0x1946cc16  ">...............c|w{.ko.0.g+...v...}.YG.......r....&6?..4...q.1...#..........'.u"
+    @0x1adf70a6  "l.:. .%.d.......c|w{.ko.0.g+...v...}.YG.......r....&6?..4...q.1...#..........'.u"
+    @0x1cae17b6  "................c|w{.ko.0.g+...v...}.YG.......r....&6?..4...q.1...#..........'.u"
+    @0xb3d3cc16  ">...............c|w{.ko.0.g+...v...}.YG.......r....&6?..4...q.1...#..........'.u"
+    @0xb56c70a6  "l.:. .%.d.......c|w{.ko.0.g+...v...}.YG.......r....&6?..4...q.1...#..........'.u"
+    @0xb73b17b6  "................c|w{.ko.0.g+...v...}.YG.......r....&6?..4...q.1...#..........'.u"
+    @0x13ab6eb56  "................c|w{.ko.0.g+...v...}.YG.......r....&6?..4...q.1...#..........'.u"
+    @0x1641e61f6  "........p.......c|w{.ko.0.g+...v...}.YG.......r....&6?..4...q.1...#..........'.u"
+    @0x16454a466  "................c|w{.ko.0.g+...v...}.YG.......r....&6?..4...q.1...#..........'.u"
+    @0x164572fd6  "]...T...O...F...c|w{.ko.0.g+...v...}.YG.......r....&6?..4...q.1...#..........'.u"

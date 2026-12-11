@@ -3,3 +3,6 @@
 *.ilk
 *.pdb
 notes/hijack_start_fired.txt
+lua-extract/*.dmp
+lua-extract/ghidra-project*/
+lua-extract/*.log
