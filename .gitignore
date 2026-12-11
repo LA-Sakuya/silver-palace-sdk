@@ -8,3 +8,28 @@ lua-extract/ghidra-project*/
 lua-extract/*.log
 lua-extract/cdb_live*.log
 lua-extract/scan_*_progress.log
+lua-extract/keyfns_decompiled.txt
+lua-extract/keycallers_decompiled.txt
+lua-extract/ghidra_decrypted_*.log
+lua-extract/ghidra_dump_*.log
+lua-extract/*_stdout.log
+
+# session: decompile dumps / analysis scratch output (not source)
+lua-extract/globaluse.txt
+lua-extract/keyreg_decompiled.txt
+lua-extract/pakkey_results.txt
+
+# session: build/scratch logs and artifacts
+esp/build_log.txt
+esp/damage_esp_log.txt
+esp/inject_output.log
+esp/send_insert_result.log
+esp/logs/
+esp/do_inject.bat
+esp/send_insert.ps1
+esp/overlay_test_screenshot.png
+push_retry.log
+
+# third-party project clone (AGPL, separate repo) + proprietary game binary backup
+tools/TPGate/
+tools/*.orig_backup

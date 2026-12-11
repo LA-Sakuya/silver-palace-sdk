@@ -169,3 +169,105 @@ Anomaly 线程劫持注入链路去做,技术上不需要新的投递手段):
   - 没有下载/运行任何第三方 pak 查看器工具,没有尝试暴力破解或猜测 key
 - 结论:下一步只能等游戏开服后用动态 hook 直接 dump key,这是现有 esp/netcap 注入链路的
   自然延伸,不需要额外的投递技术
+
+## 后续更新:TPShell 保护确认 + TPGate 绕过成功
+
+- 确认了 `SilverPalaceClient-Win64-ShippingBase.dll`(之前以为是"几乎空的 stub")其实是
+  **TPShell 保护壳**,真正的 `.text`/`.sections`/`.imports` 由它在运行时重建。
+- 用 `tools/TPGate`(`https://git.xeondev.com/DynamiByte/TPGate`,AGPL-3.0)替换掉这个壳 DLL,
+  游戏正常运行、渲染正常、能到选服界面,没有崩溃。白银之城在 TPGate 官方 `TESTED.md` 列表里。
+- TPGate 的 `config.zon` 支持 `.shims` 字段(运行时 `LoadLibraryA` 加载任意 DLL),已经把
+  `esp/damage_esp_shim.dll` 接了进去——不再需要依赖 Anomaly 的线程劫持注入,TPGate 自己就能
+  把 basilica 的载荷带进程序。
+- 这条路线连带验证了:之前判死的 cdb/IFEO 调试器挂载检测,根源大概率就是 TPShell/ACE 这套
+  保护——TPGate 绕过之后重新挂了一次 cdb,断点确实命中了(`sxd av` 过滤掉无关的首次遇到
+  异常之后),但挂的那个数据断点本身(Lua 版本号字符串)一直没被实际访问到,跟静态分析卡住
+  是同一类问题(编译器没有用简单直接的内存访问去碰这块地址)。lua_State 的动态定位还是没有
+  结果,放弃了继续猜断点锚点的思路。
+
+## 后续更新:ESP overlay 面板验证成功
+
+- 参照 Cabbird 的 D3D11 架构(`F:\Shirayuki_Idea\Azur\Cabbird\src\render\dx11\`),给
+  `esp/damage_esp_shim.cpp` 配了一个 D3D12 版本的 ImGui overlay(`esp/overlay_render.cpp`),
+  通过 TPGate 的 `.shims` 加载,`DllMain(DLL_PROCESS_ATTACH)` 里起一个线程跑初始化(避免在
+  loader lock 下做 MinHook/D3D 初始化这类重操作)。
+- 第一版有个死锁 bug:初始化逻辑(包括安装监听 Insert 键的 WndProc)被写成只有
+  `g_panel_visible` 已经是 true 才会跑,但 `g_panel_visible` 只能靠这个还没装上的 WndProc
+  来翻转——面板永远不可能弹出来。修复后在实机验证:面板正常弹出,Insert 键切换有效。
+- 现状:面板只是占位布局(文字 + 伤害日志列表),后续按 Cabbird 的 UI 习惯慢慢填。
+
+## 后续更新:队友提供的"解密 exe"
+
+队友发来一份 `F:\JB_Testing\SilverPalaceClient-Win64-Shipping.decrypted.iat.exe`(240MB,
+原始 exe 是 222MB)。静态核实过:13 个 `.std` 段(RVA 跟 TPGate 自己打印的日志对得上)+ 一个
+新增的 `.idata` 段,导入表 43 个 DLL 全是正常的 Windows/UE 组件,没有可疑项——这是队友自己
+拿 TPGate 的解密/解压逻辑重建出来的一份**代码段已解密、导入表已修复**的静态分析用 exe,不是
+什么来路不明的工具,没有运行它(没必要,它仍依赖那个壳 DLL)。
+正在用这份文件重新跑 Ghidra(`FindAesKeyCandidates.java`、`FindLuaState.java` 等),因为
+之前用原始加壳 exe 分析失败,根源就是代码段当时还是加密状态——这份文件应该能让之前那几个
+静态分析脚本真正生效。
+
+## 后续更新:解密 exe 上静态分析全部打通(之前断链的 xref 全回来了)
+
+对 `SilverPalaceClient-Win64-Shipping.decrypted.iat.exe` 跑完 Ghidra 11.3.2 全量分析
+(2 小时 8 分),再用 `-process ... -noanalysis -postScript` 复跑脚本,结果跟之前在加壳
+exe 上**完全不同**——代码段解密后,所有交叉引用都能建立了:
+
+- **Lua panic 字符串** `"PANIC: unprotected error in call to Lua API"` @ `14b99e718`,被
+  `FUN_148d63b20` 引用(= Lua panic handler);紧挨着的 `FUN_148d62b20` 是 `luaL_newstate`
+  候选,**被 78 处调用**。这是之前两次都查不到任何 xref、直接判死的路径。`lua_State` 创建点
+  现在静态定位到了(`FUN_148d62b20`),这直接支持 overlay 内部自己扫内存/hook lua_State 的
+  思路——不用再靠外部调试器赌断点。
+- **AES S-box** 两处(`1491f3da0`、`14ab77790`)都有真实 xref:
+  - `FUN_141379b00` = 标准 AES-256 key expansion(rcon、256 位的额外 g 函数、8 字 block)
+  - `FUN_1413793c0` = 在上面基础上做 InvMixColumns,生成**解密**轮密钥(Td 表
+    `1491f3fa0/43a0/47a0/4ba0`)
+  - `FUN_141379030` = AES-256 解密主体(param_1=key 指针,param_2=数据,param_3=长度,
+    16 字节一块、13 轮)
+  - `FUN_146115270` / `FUN_146107e70` = 另一份字节版 AES-256 key expansion + 解密
+    (S-box `14ab77790`,Rcon `14ab77990`)
+- crypto 符号:`isEncryptionEnabled` @ `144718ce0`、`BCryptOpenAlgorithmProvider` @ `148f87a4b`
+
+### 卡点:key 还要再往上追一层,而且这两处 S-box 大概率是 TPShell 自己的 crypto
+
+两个 AES 解密函数的 key 都是**指针参数**传入,不在函数体里。它们的直接调用方
+(`14de30d40`、`14e2b93e0`)都落在"no function"区——地址段 `14de`/`14e2` 跟 panic handler
+那个 vtable xref `14e53b704` 同属 TPShell 重建出来的高地址区,Ghidra 没给这些位置建函数,
+得先在那儿形成函数再往上追一层才能看到 key 缓冲。
+
+更关键的判断:这两个是**通用 AES-256 原语**,引擎里多处复用(TPShell 代码解密、UE pak FAES、
+SSL 等都可能走它),而且现在看到的调用链落在 TPShell 重建区——有可能这两处 S-box 根本是
+TPShell 自己的壳解密 crypto,**不是 UE pak 的 FAES key 路径**。要确认 pak key,得把某个调用方
+跟 pak 挂载代码(`FPakFile::Mount` / `FAES::DecryptData` / `FCoreDelegates` 的 pak 加密 key
+委托)绑上,这是另一条更有针对性的搜索,没在这轮展开。
+
+反正 pak key 本来就已经用内存 dump 绕过去了(脚本启动时就解密进内存),这条静态路线的真正
+收获是 **`lua_State` 创建点定位**,这个对 overlay 内部扫描直接有用。
+
+产出文件(都在 `lua-extract\`,不进 git):`keyfns_decompiled.txt`(AES + luaL_newstate 反编译)、
+`keycallers_decompiled.txt`(AES 调用方反编译)、`DumpKeyFunctions.java` / `DumpKeyCallers.java`
+(复用的 dump 脚本)。
+
+## 后续更新:追 UE pak FAES key —— base64 候选是假线索,key 不在 exe 里
+
+顺着"UE 游戏常把 FAES key 以 base64 嵌在 exe"这条路,用 `FindPakKey.java` 扫全二进制,只找到
+**唯一一个** 44 字符 base64 串:`IUobJqNCJLXqRmfeZhhKGaGFB1LKP8TxqigpxuM02/I=`
+(解码 = 32 字节 `214A1B26A34224B5EA4667DE66184A19A1850752CA3FC4F1AA2829C6E334DBF2`)。
+
+- 拿它 AES-256-ECB 解密三个加密 pak 的索引(`pakchunk0-BaseTableData` / `pakchunk0-Project` /
+  `pakchunk0_ScriptRelease`,footer 都是 version=11、bEncryptedIndex=1、EncryptionKeyGuid 全零),
+  **一个都解不开**,解出来全是乱码(验证脚本 `verify_pak_key.py` / `verify_pak_key_all.py`)。
+- 查这个串存进的全局 `DAT_14c863010` 被谁消费(`FindGlobalUse.java`):消费者
+  `FUN_14487d250` 在遍历 `*.log` 文件——是崩溃日志/日志上传相关的代码,**不是 pak key 注册**。
+  所以这串是日志上传/崩溃上报的 token 或签名 key,不是 FAES pak key。
+
+**结论:pak 的 FAES key 没有以干净 base64 字符串嵌在 exe 里。** 要么是裸 32 字节嵌在别处
+(得从 pak 挂载函数 `FUN_14236dd40` 里 `EncryptionKeyGuid=全零` 的 key 查找路径反查到注册点),
+要么是**服务端下发**(跟之前"Lua 脚本走服务端热更"的判断一致)。
+
+实用判断:这条静态挖 key 的路性价比已经很低——**内存 dump 本来就已经绕过去了**(脚本启动即
+解密进内存),而且现在能通过 TPGate shim 注入自己的 DLL,直接从进程内存里 FAES key manager
+那儿把已注册的 key 读出来是稳的路子(zero-GUID 的 key 在内存里是明文 32 字节)。静态这条除非
+Sakuya 要个"离线不开游戏也能解 pak"的能力,否则没必要继续往下挖。
+
+这轮真正的收获还是 **`lua_State` 创建点静态定位**(见上),那个对 overlay 内部扫描直接有用。

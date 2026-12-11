@@ -31,6 +31,7 @@
 
 #include "anomaly/core_api.h"
 #include "third_party/minhook/include/MinHook.h"
+#include "overlay_render.h"
 
 namespace {
 
@@ -99,6 +100,7 @@ bool __fastcall OnTakenDamageExecutePreDetour(void* self, FSPHotfixDamageContext
             "hit causer=%p defense_owner=%p actual_damage=%.2f crit=%d defused=%d",
             context->Causer, context->DefenseOwner, context->ActualDamage,
             context->bCritical ? 1 : 0, context->bDefused ? 1 : 0);
+        basilica::overlay::PushDamageSample(context->ActualDamage, context->bCritical);
 
         // Read HP/MaxHP for the actor that was hit, purely for display -- see FILL note above,
         // this call will crash or return garbage until g_get_attribute_value_target is real.
@@ -130,9 +132,14 @@ __declspec(noinline) void ForceCxxImportEdge(volatile int selector) {
 
 }  // namespace
 
-extern "C" __declspec(dllexport) DWORD WINAPI AnomalyStart(const AnomalyStartInfo* start_info) {
-    (void)start_info;
+namespace {
 
+// Shared by both entry paths: Anomaly's manual-map delivery calls AnomalyStart explicitly (the
+// image is never run through the normal Windows loader, so DllMain never fires for it); TPGate's
+// `shims` config field instead does a plain LoadLibraryA, which runs DllMain(DLL_PROCESS_ATTACH)
+// and nothing else -- there is no AnomalyStart call in that path. Keeping one init body means
+// either delivery mechanism gets the same hooks installed the same way.
+DWORD RunInit() {
     g_log_file = CreateFileW(
         L"F:\\JB_Testing\\basilica\\esp\\damage_esp_log.txt",
         GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -158,7 +165,17 @@ extern "C" __declspec(dllexport) DWORD WINAPI AnomalyStart(const AnomalyStartInf
             reinterpret_cast<GetAttributeValueFn>(g_get_attribute_value_target);
     }
 
+    const bool overlay_installed = basilica::overlay::Install();
+    LogLine("overlay %s", overlay_installed ? "installed (Insert to toggle)" : "FAILED to install");
+
     return ERROR_SUCCESS;
+}
+
+}  // namespace
+
+extern "C" __declspec(dllexport) DWORD WINAPI AnomalyStart(const AnomalyStartInfo* start_info) {
+    (void)start_info;
+    return RunInit();
 }
 
 extern "C" __declspec(dllexport) void AnomalyManualMapCxxThrow(void* exception_object, void* throw_info) {
@@ -167,6 +184,11 @@ extern "C" __declspec(dllexport) void AnomalyManualMapCxxThrow(void* exception_o
     __fastfail(FAST_FAIL_FATAL_APP_EXIT);
 }
 
-BOOL APIENTRY DllMain(HMODULE, DWORD, LPVOID) {
+BOOL APIENTRY DllMain(HMODULE, DWORD reason, LPVOID) {
+    if (reason == DLL_PROCESS_ATTACH) {
+        // Run init on its own thread: DllMain must return quickly and must not call LoadLibrary
+        // or do heavy work under the loader lock (MinHook + the overlay's D3D hook both do).
+        CreateThread(nullptr, 0, [](LPVOID) -> DWORD { RunInit(); return 0; }, nullptr, 0, nullptr);
+    }
     return TRUE;
 }

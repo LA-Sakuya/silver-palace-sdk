@@ -1,9 +1,9 @@
 .logopen /t "F:\JB_Testing\basilica\lua-extract\cdb_live.log"
-.echo === attached at process creation, setting data breakpoint on Lua version string ===
-ba r1 SilverPalaceClient-Win64-Shipping+0xb9be781
+.echo === attached at process creation, ignoring first-chance access violations, setting data breakpoint on Lua version string ===
+sxd av
+ba r1 SilverPalaceClient_Win64_Shipping+0xb9be781
 g
 .echo === breakpoint hit (or process exited) ===
 r
 k
-.echo === rcx/rdx/r8/r9 and the stack above should include a pointer into the Lua heap; lua_State* is whichever argument the enclosing Lua C API call received as its first parameter ===
 .logclose
