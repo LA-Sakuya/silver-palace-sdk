@@ -11,10 +11,10 @@
 
 ## 用的是什么
 
-- 注入器:`tools/anomaly-inject.exe`,从 Sakuya 自己的上游仓库
-  [LA-Sakuya/Anomaly](https://github.com/LA-Sakuya/Anomaly) 编译出来的 `anomaly_injector` target
-  (这个仓库本身是给异环/Endfield 用的完整 mod 框架,这里只借用它的注入器,不借用它面向异环的那套
-  `dwmapi.dll` 代理和插件)
+- 注入器:`tools/anomaly-inject.exe`,从 Sakuya fork 的仓库
+  [LA-Sakuya/Anomaly](https://github.com/LA-Sakuya/Anomaly)(fork,非 Sakuya 原创上游)编译出来的
+  `anomaly_injector` target(这个仓库本身是给异环/Endfield 用的完整 mod 框架,这里只借用它的注入器,
+  不借用它面向异环的那套 `dwmapi.dll` 代理和插件)
 - 载荷:[Encryqed/Dumper-7](https://github.com/Encryqed/Dumper-7) v7.1.0,放在
   `D:\Tools\Dumper-7-7.1.0\`(见该目录下 `D:\Tools\README.md` 的工具清单)
 - 投递方式:`--delivery hijack`(线程劫持,不调 `CreateRemoteThread`)+ `shim/manualmap_shim.cpp`
@@ -44,7 +44,7 @@
 ```
 basilica/
   tools/
-    anomaly-inject.exe       Anomaly 上游编译出来的注入器(RelWithDebInfo)
+    anomaly-inject.exe       从 fork 仓库 LA-Sakuya/Anomaly 编译出来的注入器(RelWithDebInfo)
     anomaly-include/         anomaly/core_api.h 等头文件,shim 编译要用
   shim/
     manualmap_shim.cpp       载荷壳,导出 AnomalyStart / AnomalyManualMapCxxThrow

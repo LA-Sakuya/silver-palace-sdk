@@ -34,8 +34,8 @@ DLL,内部再 `LoadLibraryW` 真正的 `Dumper-7.dll`。
 
 ## 尝试 3:Anomaly 上游的线程劫持投递 —— 成功
 
-Sakuya 指出 [LA-Sakuya/Anomaly](https://github.com/LA-Sakuya/Anomaly)(异环那套工具的上游源码)
-本身就带了尝试 1 那个检测的解法:`ManualMapDelivery::ThreadHijack`
+Sakuya 指出 [LA-Sakuya/Anomaly](https://github.com/LA-Sakuya/Anomaly)(异环那套工具的框架源码,
+LA-Sakuya 这个仓库是 fork,非原创上游)本身就带了尝试 1 那个检测的解法:`ManualMapDelivery::ThreadHijack`
 (`include/anomaly/launcher/manual_map.hpp`,`src/launcher/manual_map_hijack.asm`)。原理:不新建
 线程,而是找一个已经停在 ntdll 系统调用 stub 里的、游戏自己的线程,把它的 `CONTEXT.Rip` 改到一段
 写在同一块映射内存里的 trampoline,trampoline 保存全部寄存器、调真正的 payload、再把寄存器和栈
