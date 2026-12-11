@@ -4,6 +4,45 @@
 背包/货币/抽卡这类业务逻辑所在的 Lua 脚本。这些逻辑在 UObject 反射里找不到(见
 `F:\JB_Testing\basilica\notes\history.md` 和主对话记录),判断在 Lua 层。
 
+> **✅ 已拿到脚本(2026-12-11)。** pak key 是服务器下发的,拿不到;改走运行时 hook,绕开
+> pak 加密,直接从 VM 抠出 430 个脚本并反编译成可读源码。方法见下面「运行时 hook dump +
+> unluac 反编译」。结论那几节是到那之前的调查过程,留档。
+
+## 运行时 hook dump + unluac 反编译(最终打通的路)
+
+pak 的 FAES key 服务器下发、客户端里没有(见下文和 `../netcap/roze-bloom-findings.md`),
+所以不解 pak,而是让客户端自己解(它运行时拿到了 key),在脚本进 Lua VM 的瞬间 hook 住拷出来:
+
+1. **定位加载器**(Ghidra,`FindLuaLoad.java`/`FindLoadbuffer.java`/`FindLuaLoadCallers.java`):
+   Lua 5.4 加载路径 `luaL_loadbufferx` = `FUN_148d62740`,`lua_load` = `FUN_148d5cf90`,
+   `luaL_loadfilex` = `FUN_148d62770`。注意队友那份**解密 exe 是重建镜像,RVA 相对实时镜像有偏移**
+   (实测 `base+RVA` 对不上),所以 shim 用**全函数掩码签名**扫描定位(屏蔽 `lea rdx,[getS]` /
+   `call lua_load` 两处 rel32),实机唯一命中。
+2. **shim**(`dump_lua_shim.cpp` → `dump_lua_shim.dll`,MinHook):hook `luaL_loadbufferx(L,buff,
+   size,name,mode)`,进 VM 时把 `buff[0..size]` 按 chunkname 落盘(源码 `.lua` / 字节码 `.luac`
+   自动分,去重),再调原函数。只读,不改游戏行为。构建:`build_dump_lua.bat`。
+3. **投递**:`tools/TPGate/config.zon` 的 `.shims` 指向这个 dll,`zig build` 重编 tpgate.dll 覆盖
+   游戏 `Binaries/Win64/SilverPalaceClient-Win64-ShippingBase.dll`(ESP overlay shim 临时注释掉,
+   避免两个 shim 同时 `MH_Initialize` 冲突)。启动游戏即自动加载。
+4. **反编译**:`D:\Tools\unluac-2025_12_23\unluac.jar`(SourceForge 官方,支持 Lua 5.0–5.4,
+   SHA256 `98be0fa8…38fcc`)。`java -jar unluac.jar x.luac > x.lua`。调试信息没被 strip,反编译出来
+   **带真实变量名/枚举/字段/require 路径**,质量极高。
+
+### 结果
+
+- 登录/选服阶段即 dump 出 **431 个 chunk**(430 字节码 + 1 源码,4.9MB) → `dumped_scripts/`。
+- unluac **430/430 全部反编译成功** → `decompiled_scripts/`(5.4MB 可读 Lua)。
+- 字节码确认**标准 Lua 5.4**(header `1B4C7561 54 00`,format=0,LUAC_INT=0x5678,LUAC_NUM=370.5),
+  原始路径 `Content/ScriptBytecode/PC/*.luac`,嵌入调试路径 `@E:\PC_1.0_official_Weekly_Global…`
+  → 游戏发的是**预编译 bytecode,客户端无 .lua 源码**。
+- 覆盖面:`AScenarioPlayer`、`CommonDefine`/`CommonEnumType`、`ConnectConfig`/`ConnectInfo`
+  (网络层:`ConnectType{TCP=5,UDP=9}`、EncryptType、心跳/重连、cmd dispatch)、海量 `c_UMG_*`(UI)等。
+- hook 一直挂着,越往里玩(开放世界/战斗/抽卡)会 dump 出更多,重跑 unluac 批处理即可增量反编译。
+
+> 已知小瑕疵(不影响内容):dump 文件名多一层 `.luac.luac`(chunkname 本就以 `.luac` 结尾,
+> `ChunkNameToPath` 又补了一次扩展);掩码扫描的偏移日志里 `wsprintfA` 不支持 `%llx`/`%lld`,
+> 打印成字面量。两者都只是外观问题。
+
 ## 调查结论
 
 ### 1. 找到了专门的 Lua 脚本 pak
@@ -251,8 +290,7 @@ TPShell 自己的壳解密 crypto,**不是 UE pak 的 FAES key 路径**。要确
 ## 后续更新:追 UE pak FAES key —— base64 候选是假线索,key 不在 exe 里
 
 顺着"UE 游戏常把 FAES key 以 base64 嵌在 exe"这条路,用 `FindPakKey.java` 扫全二进制,只找到
-**唯一一个** 44 字符 base64 串:`IUobJqNCJLXqRmfeZhhKGaGFB1LKP8TxqigpxuM02/I=`
-(解码 = 32 字节 `214A1B26A34224B5EA4667DE66184A19A1850752CA3FC4F1AA2829C6E334DBF2`)。
+**唯一一个** 44 字符 base64 串(值不入库,留本地笔记;解码为 32 字节)。
 
 - 拿它 AES-256-ECB 解密三个加密 pak 的索引(`pakchunk0-BaseTableData` / `pakchunk0-Project` /
   `pakchunk0_ScriptRelease`,footer 都是 version=11、bEncryptedIndex=1、EncryptionKeyGuid 全零),

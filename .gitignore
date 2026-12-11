@@ -33,3 +33,22 @@ push_retry.log
 # third-party project clone (AGPL, separate repo) + proprietary game binary backup
 tools/TPGate/
 tools/*.orig_backup
+lua-extract/extracted_lua/
+lua-extract/dumped_scripts/
+lua-extract/decompiled_scripts/
+
+# session: lua dump shim build artifacts + runtime/ghidra logs
+lua-extract/*.dll
+lua-extract/*.lib
+lua-extract/*.exp
+lua-extract/*.obj
+lua-extract/dump_lua_log.txt
+lua-extract/*_run.log
+lua-extract/ghidra_luaload.log
+lua-extract/ghidra_loadbuffer.log
+lua-extract/ghidra_loadcallers.log
+lua-extract/extract_lua_stdout.log
+
+# session: key-bearing scripts kept local (embed real AES keys, repo is public)
+lua-extract/verify_two_keys.py
+lua-extract/brute_force_key2.py
