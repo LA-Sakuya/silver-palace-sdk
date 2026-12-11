@@ -52,3 +52,13 @@ lua-extract/extract_lua_stdout.log
 # session: key-bearing scripts kept local (embed real AES keys, repo is public)
 lua-extract/verify_two_keys.py
 lua-extract/brute_force_key2.py
+
+
+# ESP overlay panel removed from repo per Sakuya (kept local); minhook stays (lua-extract needs it)
+esp/overlay_render.cpp
+esp/overlay_render.h
+esp/damage_esp_shim.*
+esp/build.bat
+esp/README.md
+esp/third_party/imgui/
+esp/logs/
