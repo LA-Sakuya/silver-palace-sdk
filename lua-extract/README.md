@@ -128,6 +128,30 @@ Anomaly 线程劫持注入链路去做,技术上不需要新的投递手段):
 3. `UUnLuaFunctionLibrary::GetScriptRootPath()` 这个反射函数能直接问到热更脚本在本地磁盘的
    根目录(如果有本地 loose 文件热更的话),可以先调用这个确认有没有免解密的本地脚本目录
 
+### 动态定位 lua_State 的两次尝试,都没成(2026-12-11)
+
+1. **在现有 dump 里按 Lua 5.4 标准 `TString` 对象头(24 字节:`GCObject`头 + `extra`/`shrlen`/
+   `hash`)反向验证字符串字面量**(`scan_tstring.py`):对 `pcall`/`xpcall`/`_G`/`type`/`error`
+   等几万次字面量命中逐一检查,**0 个匹配**。说明这些字符串绝大多数是 `.rdata` 里注册函数表用的
+   静态 C 字符串常量,不是堆上真正 intern 出来的 Lua 字符串对象;也可能是这份自己编译的 Lua 对
+   `TString` 头的字段布局跟标准版有出入,盲猜结构体偏移这条路风险太高,没有继续深挖。
+2. **装了 `cdb.exe`(Debugging Tools for Windows,通过 `winsdksetup.exe /features
+   OptionId.WindowsDesktopDebuggers` 单独装的,没装整个 SDK),用 IFEO(Image File Execution
+   Options,`HKLM\...\Image File Execution Options\SilverPalaceClient-Win64-Shipping.exe` 的
+   `Debugger` 键)让系统在这个 exe 每次被启动器拉起来时自动用 cdb 接管**,打算在真正的初始化
+   时机(`lua_State` 创建那一下)对着 Lua 版本号字符串设内存访问断点。结果:**游戏刚起来就崩了**
+   (在 `ShippingBase!Ordinal1` 里对空指针写数据,access violation),大概率是这游戏对调试器
+   挂载本身有检测(跟 `notes/history.md` 里记录的用户态反注入检测是同一类保护,这次是针对
+   debugger-attach 生效)。断点表达式本身也写错了(cdb 的表达式解析器把模块名里的横杠当成了
+   减号,`SilverPalaceClient-Win64-Shipping+0x...` 解析失败,应该写成下划线
+   `SilverPalaceClient_Win64_Shipping+0x...`),但这个已经无关紧要,游戏在那之前就已经崩溃退出。
+   **IFEO 这个注册表项已经清理掉了**,不会影响正常启动。
+
+结论:这条游戏对调试器挂载(至少是 cdb/IFEO 这种接管方式)有检测,**cdb 动态定位这条路基本判死**。
+后续如果还想走运行时路线,大概率得绕开"外部调试器挂载"这个检测点本身——比如回到已经验证能过
+检测的 Anomaly 线程劫持注入,在**被注入的代码内部**自己做内存扫描/hook,而不是从外部挂一个
+调试器上去。这是另一轮工作量,不在这次任务范围内继续展开。
+
 ### dump 文件怎么留档
 
 `shipping_live-1.dmp`(6.3GB)留在本地 `lua-extract\` 目录下,**不进 git / 不推 GitHub**——

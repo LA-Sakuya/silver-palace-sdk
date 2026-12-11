@@ -6,3 +6,5 @@ notes/hijack_start_fired.txt
 lua-extract/*.dmp
 lua-extract/ghidra-project*/
 lua-extract/*.log
+lua-extract/cdb_live*.log
+lua-extract/scan_*_progress.log
