@@ -51,9 +51,30 @@ basilica/
     build.bat                编译脚本(需要 VS2022 BuildTools)
     manualmap_shim.dll        编译产物
   sdk/                        Dumper-7 的完整输出(本项目自己的,不是 D:\Tools 的东西)
+  esp/                        伤害/血量只读观测 hook(编译通过,地址未填,等开服验证)
+  netcap/                     SilverNetPlugin 解密后缓冲区被动观测 hook 骨架(同上,未验证)
+  lua-extract/                背包/货币/抽卡逻辑所在的 Lua pak 提取调查(卡在 AES key)
   notes/
     history.md                每一步尝试、结果、为什么换路线
 ```
+
+## 子方向现状(多线并行的产出,2026-12-11)
+
+游戏当前没开服,下面三个方向都**写完了代码/做完了调查,但没有实机验证**:
+
+- **`esp/`**:`USPHotfixComponentBase::OnTakenDamageExecutePre` + `USPBluePrintComponentBase::
+  GetAttributeValue` 的 MinHook 骨架,编译过。两个 hook 目标地址是 `nullptr` 占位,需要游戏跑起来
+  后用 IDA/Mappings 定位真实地址才能生效,细节见 `esp/README.md`
+- **`netcap/`**:`SilverNetPlugin` 收发/加解密是纯原生 C++,一个 UFUNCTION 都没有,Dumper-7 这条
+  路到头了。写了 hook 骨架(同样卡在两个 FILL 地址),定位思路是从 `ENetLinkReason::
+  DecryptFailed` 失败分支反向找解密调用,见 `netcap/README.md`
+- **`lua-extract/`**:背包/货币/抽卡逻辑所在的 `pakchunk0_ScriptRelease-WindowsClient.pak` 找到了,
+  但索引和内容都用编译进 exe 的 AES-256 key 加密,没提取出任何文件。继续往下走需要先把这个 key
+  从 exe 里挖出来,这是一块独立的逆向工作量,见 `lua-extract/README.md`
+
+**所以下一步真正的瓶颈是"游戏能不能开服让我们挂上去验证"**,不是代码或调查本身——`esp`/`netcap`
+两边的骨架都已经就位,一开服就能继续填地址验证;`lua-extract` 这边不需要游戏跑起来,但要不要投入
+挖 AES key 这块独立逆向工作量,需要你决定。
 
 ## 不碰的边界
 
